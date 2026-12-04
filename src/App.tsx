@@ -5,6 +5,7 @@ import { GridAllegiancesSection } from './components/GridAllegiancesSection';
 import { HotTakesSection } from './components/HotTakesSection';
 import { MomentsAndCircuitsSection } from './components/MomentsAndCircuitsSection';
 import { PitWallNav, type ViewMode } from './components/PitWallNav';
+import { PromoTicker } from './components/PromoTicker';
 import { RacePulseSection } from './components/RacePulseSection';
 import { SlideControls, type SlideDefinition } from './components/SlideControls';
 import { soundEngine } from './utils/soundEngine';
@@ -112,7 +113,12 @@ export function App() {
   const renderActiveSlide = () => {
     switch (SLIDES[activeSlideIndex].id) {
       case 'intro':
-        return <DriverHeroSection />;
+        return (
+          <DriverHeroSection
+            onPlayGame={() => selectSlide(5)}
+            onGoToGrid={() => selectSlide(1)}
+          />
+        );
       case 'grid':
         return <GridAllegiancesSection />;
       case 'takes':
@@ -140,6 +146,7 @@ export function App() {
         }}
         onToggleMute={toggleMute}
       />
+      <PromoTicker />
 
       {viewMode === 'slides' ? (
         <>
@@ -181,7 +188,10 @@ export function App() {
         </>
       ) : (
         <main>
-          <DriverHeroSection />
+          <DriverHeroSection
+            onPlayGame={() => document.getElementById('game')?.scrollIntoView({ behavior: 'smooth' })}
+            onGoToGrid={() => document.getElementById('grid')?.scrollIntoView({ behavior: 'smooth' })}
+          />
           <GridAllegiancesSection />
           <HotTakesSection />
           <MomentsAndCircuitsSection />

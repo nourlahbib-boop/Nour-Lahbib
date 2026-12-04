@@ -1,6 +1,34 @@
-import { Activity, ChevronDown, Flag, Gauge } from 'lucide-react';
+import { useState } from 'react';
+import { Activity, Check, ChevronDown, Gamepad2, Gauge, Radio, Share2, Sparkles } from 'lucide-react';
 import { PROFILE } from '../data/profile';
+import { soundEngine } from '../utils/soundEngine';
 import { F1CarVisual } from './F1CarVisual';
+
+const RADIO_CLIPS = [
+  {
+    id: 'smooth',
+    label: '🌶️ Smooth Operator',
+    quote: '“Smooth Operatooor! Carlos #55 just out-thought the pit wall again.”',
+    tone: 'boost' as const,
+  },
+  {
+    id: 'hammer',
+    label: '⚡ Hammer Time',
+    quote: '“It’s Hammer Time, Lewis #44 — purple sectors incoming!”',
+    tone: 'lights' as const,
+  },
+  {
+    id: 'forza',
+    label: '❤️ Forza Ferrari',
+    quote: '“We are checking... just kidding, FULL SEND FOR MARANELLO!”',
+    tone: 'overtake' as const,
+  },
+];
+
+interface DriverHeroSectionProps {
+  onPlayGame?: () => void;
+  onGoToGrid?: () => void;
+}
 
 const ACCENT_MAP = {
   red: 'border-l-[#E10600] text-[#E10600]',
@@ -9,8 +37,30 @@ const ACCENT_MAP = {
   neutral: 'border-l-zinc-400 text-zinc-200',
 } as const;
 
-export function DriverHeroSection() {
+export function DriverHeroSection({ onPlayGame, onGoToGrid }: DriverHeroSectionProps) {
   const { identity, fanTelemetry } = PROFILE;
+  const [activeRadio, setActiveRadio] = useState(RADIO_CLIPS[0]);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const handleRadioClick = (clip: (typeof RADIO_CLIPS)[number]) => {
+    setActiveRadio(clip);
+    if (clip.tone === 'boost') soundEngine.playBoost();
+    else if (clip.tone === 'lights') soundEngine.playLightsOut();
+    else soundEngine.playOvertake();
+  };
+
+  const handleShareSite = async () => {
+    soundEngine.playVictoryFanfare();
+    const shareUrl = window.location.href;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2400);
+    } catch {
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2400);
+    }
+  };
 
   return (
     <section
@@ -45,9 +95,9 @@ export function DriverHeroSection() {
         <div className="grid items-start gap-8 lg:grid-cols-12">
           {/* Left column: Headline, origin story, allegiance pills */}
           <div className="lg:col-span-7">
-            <div className="mb-4 inline-flex items-center gap-2 rounded border border-[#E10600]/40 bg-[#E10600]/10 px-3 py-1 font-mono text-xs font-semibold uppercase tracking-widest text-[#ff5a52]">
-              <Flag className="h-3.5 w-3.5" />
-              <span>FORMULA 1 // PERSONAL PADDOCK</span>
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#E10600]/40 bg-[#E10600]/15 px-3.5 py-1 font-mono text-xs font-semibold uppercase tracking-widest text-[#ff6259]">
+              <Sparkles className="h-3.5 w-3.5 text-[#00F0FF]" />
+              <span>FORMULA 1 // NOUR&apos;S FEATURED PADDOCK</span>
             </div>
 
             <h1 className="font-display text-4xl font-black uppercase italic leading-[1.03] tracking-tight text-white sm:text-5xl lg:text-6xl">
@@ -88,21 +138,66 @@ export function DriverHeroSection() {
               ))}
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <a
-                href="#grid"
-                className="inline-flex items-center gap-2 rounded bg-[#E10600] px-5 py-2.5 font-display text-sm font-bold uppercase tracking-wider text-white shadow-[0_0_24px_rgba(225,6,0,0.35)] transition hover:bg-[#ff1b14]"
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playLightsOut();
+                  onPlayGame?.();
+                }}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#E10600] px-5 py-2.5 font-display text-sm font-black uppercase tracking-wider text-white shadow-[0_0_26px_rgba(225,6,0,0.42)] transition hover:scale-[1.02] hover:bg-[#ff1b14]"
               >
-                <span>Inspect My Grid</span>
-                <ChevronDown className="h-4 w-4" />
-              </a>
-              <a
-                href="#circuits"
-                className="inline-flex items-center gap-2 rounded border border-[#00F0FF]/40 bg-[#00F0FF]/10 px-5 py-2.5 font-display text-sm font-bold uppercase tracking-wider text-[#00F0FF] transition hover:bg-[#00F0FF]/20"
+                <Gamepad2 className="h-4 w-4" />
+                <span>Play 10-Driver F1 Game</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  onGoToGrid?.();
+                }}
+                className="inline-flex items-center gap-2 rounded-lg border border-[#00F0FF]/40 bg-[#00F0FF]/10 px-4 py-2.5 font-display text-sm font-bold uppercase tracking-wider text-[#00F0FF] transition hover:bg-[#00F0FF]/20"
               >
                 <Gauge className="h-4 w-4" />
-                <span>Circuit Bucket List</span>
-              </a>
+                <span>Explore Grid</span>
+                <ChevronDown className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleShareSite()}
+                className="inline-flex items-center gap-2 rounded-lg border border-pink-400/40 bg-pink-500/10 px-4 py-2.5 font-display text-sm font-bold uppercase tracking-wider text-pink-300 transition hover:bg-pink-500/20"
+              >
+                {copiedLink ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
+                <span>{copiedLink ? 'Link Copied! 🏁' : 'Share Site'}</span>
+              </button>
+            </div>
+
+            {/* Interactive Team Radio Soundboard */}
+            <div className="mt-6 rounded-xl border border-white/12 bg-[#111318]/90 p-4">
+              <div className="mb-2.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-[#00F0FF]">
+                <span className="flex items-center gap-1.5">
+                  <Radio className="h-3.5 w-3.5 animate-pulse text-[#E10600]" />
+                  INTERACTIVE TEAM RADIO SOUNDBOARD
+                </span>
+                <span className="text-zinc-500">TAP TO PLAY</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {RADIO_CLIPS.map((clip) => (
+                  <button
+                    key={clip.id}
+                    type="button"
+                    onClick={() => handleRadioClick(clip)}
+                    className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition ${
+                      activeRadio.id === clip.id
+                        ? 'border-[#00F0FF] bg-[#00F0FF]/15 text-white'
+                        : 'border-white/12 bg-[#0A0B0E] text-zinc-300 hover:border-white/30'
+                    }`}
+                  >
+                    {clip.label}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2.5 font-mono text-xs italic text-zinc-300">{activeRadio.quote}</p>
             </div>
           </div>
 

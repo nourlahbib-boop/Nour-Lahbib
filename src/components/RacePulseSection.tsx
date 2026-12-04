@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Calendar, ExternalLink, RefreshCw, Timer, Trophy, Wifi, WifiOff } from 'lucide-react';
+import { Calendar, Check, ExternalLink, Megaphone, RefreshCw, Share2, Timer, Trophy, Wifi, WifiOff } from 'lucide-react';
 import { getTeamLivery } from '../data/liveries';
 import { PROFILE } from '../data/profile';
 import { loadF1LiveData, type F1LiveBundle } from '../services/f1Api';
+import { soundEngine } from '../utils/soundEngine';
 import { F1CarVisual } from './F1CarVisual';
 
 interface CountdownParts {
@@ -41,6 +42,7 @@ function isPersonalFavorite(name: string): boolean {
 export function RacePulseSection() {
   const [bundle, setBundle] = useState<F1LiveBundle | null>(null);
   const [loading, setLoading] = useState(true);
+  const [copiedPromo, setCopiedPromo] = useState(false);
   const [activeTab, setActiveTab] = useState<'drivers' | 'constructors'>('drivers');
   const [countdown, setCountdown] = useState<CountdownParts>({
     days: '--',
@@ -303,20 +305,38 @@ export function RacePulseSection() {
           </div>
         </div>
 
-        {/* Social & Paddock Links */}
-        <div className="mt-10 rounded-xl border border-white/12 bg-[#111318] p-6">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        {/* Promo & Collab Spotlight + Social Links */}
+        <div className="mt-10 rounded-xl border border-[#E10600]/40 bg-gradient-to-br from-[#190B0E] via-[#111318] to-[#0B151A] p-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="font-mono text-[11px] uppercase tracking-widest text-[#00F0FF]">
-                OPEN RADIO CHANNEL
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-[#00F0FF]">
+                <Megaphone className="h-3.5 w-3.5 text-[#E10600]" />
+                PADDOCK PROMO &amp; COLLABS
               </span>
               <h3 className="mt-0.5 font-display text-2xl font-black uppercase italic text-white">
-                Connect in the Paddock
+                Partner, Watch Party, or Connect with Nour #55
               </h3>
+              <p className="mt-1 text-xs text-zinc-300">
+                Sharing F1 passion, race-day takes, and creative motorsport projects — copy the link to share the pit wall!
+              </p>
             </div>
-            <span className="font-mono text-xs text-zinc-500">
-              Editable links in src/data/profile.ts
-            </span>
+            <button
+              type="button"
+              onClick={async () => {
+                soundEngine.playVictoryFanfare();
+                try {
+                  await navigator.clipboard.writeText(window.location.href);
+                } catch {
+                  // Ignore clipboard errors in restricted contexts
+                }
+                setCopiedPromo(true);
+                window.setTimeout(() => setCopiedPromo(false), 2400);
+              }}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#E10600] px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-white shadow-[0_0_20px_rgba(225,6,0,0.35)] transition hover:bg-[#ff1b14]"
+            >
+              {copiedPromo ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
+              <span>{copiedPromo ? 'PROMO LINK COPIED!' : 'COPY SHARE LINK'}</span>
+            </button>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
