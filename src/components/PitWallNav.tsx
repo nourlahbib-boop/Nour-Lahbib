@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Layers, Menu, Radio, ScrollText, X } from 'lucide-react';
+import { Layers, Menu, Radio, ScrollText, Volume2, VolumeX, X } from 'lucide-react';
 import { PROFILE } from '../data/profile';
 import type { SlideDefinition } from './SlideControls';
 
@@ -9,16 +9,20 @@ interface PitWallNavProps {
   slides: readonly SlideDefinition[];
   activeSlideIndex: number;
   viewMode: ViewMode;
+  isMuted: boolean;
   onSelectSlide: (index: number) => void;
   onChangeViewMode: (mode: ViewMode) => void;
+  onToggleMute: () => void;
 }
 
 export function PitWallNav({
   slides,
   activeSlideIndex,
   viewMode,
+  isMuted,
   onSelectSlide,
   onChangeViewMode,
+  onToggleMute,
 }: PitWallNavProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -122,11 +126,26 @@ export function PitWallNav({
 
           <button
             type="button"
-            onClick={() => handleNavClick(slides.length - 1, 'pulse')}
-            className="hidden items-center gap-1.5 rounded-full border border-[#00F0FF]/30 bg-[#00F0FF]/10 px-2.5 py-1 font-mono text-[11px] font-medium text-[#00F0FF] transition hover:border-[#00F0FF]/60 sm:inline-flex"
+            onClick={onToggleMute}
+            title={isMuted ? 'Enable pit-wall sound' : 'Mute pit-wall sound'}
+            aria-label={isMuted ? 'Enable sound' : 'Mute sound'}
+            className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-[11px] transition ${
+              isMuted
+                ? 'border-white/15 bg-white/[0.04] text-zinc-400 hover:text-white'
+                : 'border-[#00F0FF]/40 bg-[#00F0FF]/12 text-[#00F0FF] hover:border-[#00F0FF]/70'
+            }`}
+          >
+            {isMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">{isMuted ? 'MUTED' : 'SOUND'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleNavClick(slides.length - 1, 'game')}
+            className="hidden items-center gap-1.5 rounded-full border border-[#00F0FF]/30 bg-[#00F0FF]/10 px-2.5 py-1 font-mono text-[11px] font-medium text-[#00F0FF] transition hover:border-[#00F0FF]/60 md:inline-flex"
           >
             <Radio className="h-3.5 w-3.5 animate-pulse" />
-            <span>LIVE</span>
+            <span>PLAY GP</span>
           </button>
 
           <button

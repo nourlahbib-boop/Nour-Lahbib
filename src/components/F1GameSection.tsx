@@ -1,23 +1,74 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Flag, Gamepad2, RotateCcw, Trophy, Zap } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Flag,
+  Heart,
+  RotateCcw,
+  Sparkles,
+  Trophy,
+  Zap,
+} from 'lucide-react';
+import { soundEngine } from '../utils/soundEngine';
 import { F1CarVisual } from './F1CarVisual';
 
-type DriverChoice = 'sainz' | 'hamilton';
 type GamePhase = 'idle' | 'lights' | 'racing' | 'jumpstart' | 'finished';
 
+interface GridDriver {
+  code: string;
+  name: string;
+  number: string;
+  nickname: string;
+  body: string;
+  accent: string;
+  helmet: string;
+  basePace: number;
+}
+
+const F1_GRID: readonly GridDriver[] = [
+  { code: 'SAI', name: 'Carlos Sainz', number: '55', nickname: 'Smooth Chilli 🌶️', body: '#E10600', accent: '#FFFFFF', helmet: '#FFFFFF', basePace: 0.96 },
+  { code: 'HAM', name: 'Lewis Hamilton', number: '44', nickname: 'Hammer Time ⚡', body: '#DC0000', accent: '#00F0FF', helmet: '#FACC15', basePace: 0.97 },
+  { code: 'LEC', name: 'Charles Leclerc', number: '16', nickname: 'Monza Prince 👑', body: '#C80000', accent: '#FACC15', helmet: '#FFFFFF', basePace: 0.98 },
+  { code: 'NOR', name: 'Lando Norris', number: '4', nickname: 'Papaya Spark 🧡', body: '#FF8000', accent: '#181A20', helmet: '#D9F99D', basePace: 0.98 },
+  { code: 'VER', name: 'Max Verstappen', number: '1', nickname: 'Lion Pace 🦁', body: '#1E2C6B', accent: '#E10600', helmet: '#FACC15', basePace: 0.99 },
+  { code: 'PIA', name: 'Oscar Piastri', number: '81', nickname: 'Iceman Jr 🧊', body: '#FF8A1F', accent: '#00F0FF', helmet: '#F3F4F6', basePace: 0.95 },
+  { code: 'RUS', name: 'George Russell', number: '63', nickname: 'Mr Saturday ✨', body: '#262D38', accent: '#00D2BE', helmet: '#00F0FF', basePace: 0.94 },
+  { code: 'ANT', name: 'Kimi Antonelli', number: '12', nickname: 'Rookie Rocket 🚀', body: '#1E242D', accent: '#A7F3D0', helmet: '#F472B6', basePace: 0.92 },
+  { code: 'ALO', name: 'Fernando Alonso', number: '14', nickname: 'El Plan 😎', body: '#006F62', accent: '#CEDC00', helmet: '#60A5FA', basePace: 0.93 },
+  { code: 'ALB', name: 'Alex Albon', number: '23', nickname: 'Paddock Bestie 🐼', body: '#005AFF', accent: '#F9A8D4', helmet: '#FFFFFF', basePace: 0.91 },
+];
+
 interface RivalCar {
+  driver: GridDriver;
   lane: number;
   y: number;
   speed: number;
-  color: string;
-  accent: string;
   passed: boolean;
 }
 
-interface BoostPad {
+interface CutePickup {
+  kind: 'drs' | 'heart';
   lane: number;
   y: number;
   collected: boolean;
+}
+
+interface ConfettiPiece {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  color: string;
+  size: number;
+}
+
+interface StandingsEntry {
+  code: string;
+  name: string;
+  number: string;
+  body: string;
+  progress: number;
+  isPlayer: boolean;
 }
 
 interface F1GameSectionProps {
@@ -25,29 +76,22 @@ interface F1GameSectionProps {
 }
 
 const LANE_COUNT = 3;
-const CANVAS_W = 480;
+const CANVAS_W = 460;
 const CANVAS_H = 340;
-const ROAD_LEFT = 60;
+const ROAD_LEFT = 54;
 const ROAD_W = CANVAS_W - ROAD_LEFT * 2;
 const LANE_W = ROAD_W / LANE_COUNT;
-
-const RIVAL_COLORS = [
-  { color: '#FF8000', accent: '#181A20' },
-  { color: '#1E2C6B', accent: '#E10600' },
-  { color: '#1B2028', accent: '#00D2BE' },
-  { color: '#006F62', accent: '#CEDC00' },
-];
+const RACE_TARGET_DISTANCE = 100;
 
 function laneCenterX(lane: number): number {
   return ROAD_LEFT + lane * LANE_W + LANE_W / 2;
 }
 
-function drawTopDownF1Car(
+function drawCuteF1Car(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  bodyColor: string,
-  accentColor: string,
+  driver: GridDriver,
   isPlayer: boolean,
   drsActive = false,
 ) {
@@ -56,74 +100,103 @@ function drawTopDownF1Car(
 
   if (drsActive) {
     ctx.shadowColor = '#00F0FF';
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = 18;
   }
 
-  // Tyres (4)
-  ctx.fillStyle = '#111318';
-  ctx.fillRect(-19, -22, 6, 13);
-  ctx.fillRect(13, -22, 6, 13);
-  ctx.fillRect(-20, 8, 7, 15);
-  ctx.fillRect(13, 8, 7, 15);
-
-  // Front wing
-  ctx.fillStyle = accentColor;
-  ctx.fillRect(-19, -30, 38, 6);
-
-  // Nose & chassis
-  ctx.fillStyle = bodyColor;
+  // Cute rounded tyres
+  ctx.fillStyle = '#12151C';
   ctx.beginPath();
-  ctx.moveTo(-6, -28);
-  ctx.lineTo(6, -28);
-  ctx.lineTo(13, -4);
-  ctx.lineTo(14, 18);
-  ctx.lineTo(-14, 18);
-  ctx.lineTo(-13, -4);
-  ctx.closePath();
+  ctx.roundRect(-20, -21, 7, 13, 3);
+  ctx.roundRect(13, -21, 7, 13, 3);
+  ctx.roundRect(-21, 7, 8, 15, 3);
+  ctx.roundRect(13, 7, 8, 15, 3);
   ctx.fill();
 
-  // Accent stripe
-  ctx.fillStyle = accentColor;
-  ctx.fillRect(-3, -24, 6, 36);
-
-  // Cockpit + helmet
-  ctx.fillStyle = '#090B10';
+  // Cute front wing
+  ctx.fillStyle = driver.accent;
   ctx.beginPath();
-  ctx.ellipse(0, -1, 5, 9, 0, 0, Math.PI * 2);
+  ctx.roundRect(-20, -30, 40, 7, 3.5);
   ctx.fill();
 
-  ctx.fillStyle = isPlayer ? '#FFFFFF' : '#FACC15';
+  // Chibi rounded F1 body
+  ctx.fillStyle = driver.body;
   ctx.beginPath();
-  ctx.arc(0, -1, 3.8, 0, Math.PI * 2);
+  ctx.roundRect(-13, -26, 26, 46, 10);
+  ctx.fill();
+
+  // Racing stripe
+  ctx.fillStyle = driver.accent;
+  ctx.beginPath();
+  ctx.roundRect(-3.5, -24, 7, 38, 3);
+  ctx.fill();
+
+  // Cute helmet & visor shine
+  ctx.fillStyle = '#0A0B0E';
+  ctx.beginPath();
+  ctx.arc(0, -1, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = driver.helmet;
+  ctx.beginPath();
+  ctx.arc(0, -1, 5.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cute visor gleam
+  ctx.fillStyle = '#00F0FF';
+  ctx.beginPath();
+  ctx.roundRect(-3.8, -3.5, 7.6, 2.8, 1.4);
   ctx.fill();
 
   // Rear wing
-  ctx.fillStyle = isPlayer ? '#00F0FF' : '#14161B';
-  ctx.fillRect(-16, 20, 32, 6);
+  ctx.fillStyle = isPlayer ? '#F472B6' : '#14161B';
+  ctx.beginPath();
+  ctx.roundRect(-16, 19, 32, 6, 3);
+  ctx.fill();
+
+  // Driver tag badge
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = isPlayer ? '#E10600' : 'rgba(10, 11, 14, 0.85)';
+  ctx.beginPath();
+  ctx.roundRect(-21, 28, 42, 14, 7);
+  ctx.fill();
+  ctx.strokeStyle = isPlayer ? '#00F0FF' : 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = 'bold 9px JetBrains Mono, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${driver.code} #${driver.number}`, 0, 38);
 
   ctx.restore();
 }
 
 export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
-  const [driverChoice, setDriverChoice] = useState<DriverChoice>('sainz');
+  const [selectedCode, setSelectedCode] = useState<string>('SAI');
   const [phase, setPhase] = useState<GamePhase>('idle');
   const [litLights, setLitLights] = useState(0);
   const [reactionMs, setReactionMs] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [overtakes, setOvertakes] = useState(0);
-  const [position, setPosition] = useState(20);
-  const [lives, setLives] = useState(2);
-  const [speedKmh, setSpeedKmh] = useState(285);
+  const [racePct, setRacePct] = useState(0);
+  const [speedKmh, setSpeedKmh] = useState(290);
+  const [standings, setStandings] = useState<StandingsEntry[]>(() =>
+    F1_GRID.map((d, idx) => ({
+      code: d.code,
+      name: d.name,
+      number: d.number,
+      body: d.body,
+      progress: 0,
+      isPlayer: idx === 0,
+    })),
+  );
   const [bestScore, setBestScore] = useState<number>(() => {
     const saved = Number(localStorage.getItem('nour_f1_best_score') ?? '0');
     return Number.isFinite(saved) ? saved : 0;
   });
-  const [bestReaction, setBestReaction] = useState<number | null>(() => {
-    const raw = localStorage.getItem('nour_f1_best_reaction');
-    const parsed = raw ? Number(raw) : NaN;
-    return Number.isFinite(parsed) ? parsed : null;
-  });
-  const [statusBanner, setStatusBanner] = useState('SELECT YOUR CAR & HIT START RACE');
+  const [statusBanner, setStatusBanner] = useState('PICK YOUR DRIVER & RACE THE WHOLE F1 GRID 💖');
+
+  const playerDriver = F1_GRID.find((d) => d.code === selectedCode) ?? F1_GRID[0];
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const lightsGoAtRef = useRef<number | null>(null);
@@ -134,16 +207,18 @@ export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
     targetLane: 1,
     playerX: laneCenterX(1),
     rivals: [] as RivalCar[],
-    boosts: [] as BoostPad[],
+    pickups: [] as CutePickup[],
+    confetti: [] as ConfettiPiece[],
+    progressByCode: {} as Record<string, number>,
     scrollY: 0,
     score: 0,
     overtakes: 0,
-    lives: 2,
-    invulnUntil: 0,
     drsUntil: 0,
+    bonkUntil: 0,
     lastFrame: 0,
     spawnTimer: 0,
-    boostTimer: 0,
+    pickupTimer: 0,
+    rivalCursor: 0,
   });
 
   const clearScheduledTimers = useCallback(() => {
@@ -155,12 +230,18 @@ export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
 
   useEffect(() => {
     onGameplayActiveChange?.(phase === 'lights' || phase === 'racing');
-    return () => onGameplayActiveChange?.(false);
+    if (phase !== 'racing') {
+      soundEngine.stopEngine();
+    }
+    return () => {
+      onGameplayActiveChange?.(false);
+    };
   }, [phase, onGameplayActiveChange]);
 
   useEffect(() => {
     return () => {
       clearScheduledTimers();
+      soundEngine.stopEngine();
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
   }, [clearScheduledTimers]);
@@ -168,61 +249,72 @@ export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
   const startLightsSequence = useCallback(() => {
     clearScheduledTimers();
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    soundEngine.stopEngine();
 
     lightsGoAtRef.current = null;
     setLitLights(0);
     setReactionMs(null);
     setScore(0);
     setOvertakes(0);
-    setPosition(20);
-    setLives(2);
-    setSpeedKmh(285);
-    setStatusBanner('WAIT FOR ALL 5 LIGHTS TO GO OUT...');
+    setRacePct(0);
+    setSpeedKmh(290);
+    setStatusBanner('WATCH THE 5 RED LIGHTS... WAIT FOR LIGHTS OUT!');
     setPhase('lights');
 
     for (let i = 1; i <= 5; i++) {
       const id = window.setTimeout(() => {
         setLitLights(i);
-      }, i * 520);
+        soundEngine.playStartLightBeep(i);
+      }, i * 480);
       timersRef.current.push(id);
     }
 
-    const randomHold = 700 + Math.floor(Math.random() * 1400);
+    const randomHold = 650 + Math.floor(Math.random() * 1300);
     const goId = window.setTimeout(() => {
       setLitLights(0);
       lightsGoAtRef.current = performance.now();
-      setStatusBanner('LIGHTS OUT AND AWAY WE GO — TAP LAUNCH / SPACE!');
-    }, 5 * 520 + randomHold);
+      soundEngine.playLightsOut();
+      setStatusBanner('LIGHTS OUT! TAP LAUNCH OR PRESS SPACE! 🏁');
+    }, 5 * 480 + randomHold);
     timersRef.current.push(goId);
   }, [clearScheduledTimers]);
 
   const beginRacing = useCallback(
     (launchBonusDrs: boolean, reaction: number) => {
       const now = performance.now();
+      const progressByCode: Record<string, number> = {};
+      F1_GRID.forEach((d, idx) => {
+        // Staggered starting grid!
+        progressByCode[d.code] = d.code === playerDriver.code ? 2 : 3 + (F1_GRID.length - idx) * 0.6;
+      });
+
       gameRef.current = {
         targetLane: 1,
         playerX: laneCenterX(1),
         rivals: [],
-        boosts: [],
+        pickups: [],
+        confetti: [],
+        progressByCode,
         scrollY: 0,
-        score: launchBonusDrs ? 250 : 0,
+        score: launchBonusDrs ? 250 : 50,
         overtakes: 0,
-        lives: 2,
-        invulnUntil: now + 600,
-        drsUntil: launchBonusDrs ? now + 3000 : 0,
+        drsUntil: launchBonusDrs ? now + 2800 : 0,
+        bonkUntil: 0,
         lastFrame: now,
-        spawnTimer: 500,
-        boostTimer: 2200,
+        spawnTimer: 450,
+        pickupTimer: 1800,
+        rivalCursor: 0,
       };
-      setScore(launchBonusDrs ? 250 : 0);
+      setScore(launchBonusDrs ? 250 : 50);
       setStatusBanner(
         launchBonusDrs
-          ? `MEGA LAUNCH (${reaction} ms)! DRS ACTIVE!`
-          : `GOOD START (${reaction} ms) — STEER WITH ← / →`,
+          ? `MEGA LAUNCH (${reaction} ms)! ✨ DRS BOOST ACTIVE!`
+          : `AWAY WE GO (${reaction} ms)! PASS ALL F1 RIVALS! 🏎️`,
       );
+      soundEngine.startEngine();
       setPhase('racing');
     },
-    [],
+    [playerDriver.code],
   );
 
   const handleLaunchAction = useCallback(() => {
@@ -230,29 +322,29 @@ export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
     if (lightsGoAtRef.current === null) {
       clearScheduledTimers();
       setLitLights(0);
+      soundEngine.playBonk();
       setPhase('jumpstart');
-      setStatusBanner('JUMP START! +10s FIA PENALTY — TRY AGAIN');
+      setStatusBanner('OOPS! JUMP START PENALTY (+10s) — TRY AGAIN!');
       return;
     }
 
     const ms = Math.max(1, Math.round(performance.now() - lightsGoAtRef.current));
     setReactionMs(ms);
-    if (bestReaction === null || ms < bestReaction) {
-      setBestReaction(ms);
-      localStorage.setItem('nour_f1_best_reaction', String(ms));
-    }
-    beginRacing(ms <= 280, ms);
-  }, [phase, clearScheduledTimers, bestReaction, beginRacing]);
+    beginRacing(ms <= 290, ms);
+  }, [phase, clearScheduledTimers, beginRacing]);
 
-  const steerLane = useCallback((delta: -1 | 1) => {
-    if (phase !== 'racing') return;
-    gameRef.current.targetLane = Math.max(
-      0,
-      Math.min(LANE_COUNT - 1, gameRef.current.targetLane + delta),
-    );
-  }, [phase]);
+  const steerLane = useCallback(
+    (delta: -1 | 1) => {
+      if (phase !== 'racing') return;
+      soundEngine.playClick();
+      gameRef.current.targetLane = Math.max(
+        0,
+        Math.min(LANE_COUNT - 1, gameRef.current.targetLane + delta),
+      );
+    },
+    [phase],
+  );
 
-  // Keyboard controls while playing
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (phase === 'lights' && (e.code === 'Space' || e.key === 'ArrowUp')) {
@@ -274,7 +366,7 @@ export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [phase, handleLaunchAction, steerLane]);
 
-  // Main 60 FPS Canvas Race Loop
+  // Main 60 FPS All-Driver Race Loop
   useEffect(() => {
     if (phase !== 'racing') return;
     const canvas = canvasRef.current;
@@ -282,8 +374,7 @@ export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const playerBody = driverChoice === 'sainz' ? '#DC0000' : '#DC0000';
-    const playerAccent = driverChoice === 'sainz' ? '#FFFFFF' : '#00F0FF';
+    const rivalPool = F1_GRID.filter((d) => d.code !== playerDriver.code);
 
     const step = (now: number) => {
       const g = gameRef.current;
@@ -291,62 +382,87 @@ export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
       g.lastFrame = now;
 
       const drsActive = now < g.drsUntil;
-      const baseSpeed = 0.28 + Math.min(0.24, g.overtakes * 0.008);
-      const speedFactor = drsActive ? baseSpeed * 1.38 : baseSpeed;
-      const kmh = Math.round(270 + speedFactor * 210);
+      const bonked = now < g.bonkUntil;
+      const paceMultiplier = bonked ? 0.58 : drsActive ? 1.42 : 1.05;
+      const speedFactor = 0.34 * paceMultiplier;
+      const kmh = Math.round(260 + paceMultiplier * 65);
       setSpeedKmh(kmh);
+      soundEngine.updateEnginePitch(kmh);
 
-      // Smooth steering interpolation
-      const targetX = laneCenterX(g.targetLane);
-      g.playerX += (targetX - g.playerX) * Math.min(1, dt * 0.018);
+      // Advance player & all AI F1 drivers along the 3-lap Grand Prix
+      g.progressByCode[playerDriver.code] = Math.min(
+        RACE_TARGET_DISTANCE,
+        (g.progressByCode[playerDriver.code] ?? 0) + (dt / 1000) * 3.35 * paceMultiplier,
+      );
 
-      // Scroll track markings
-      g.scrollY = (g.scrollY + dt * speedFactor * 1.3) % 44;
-
-      // Spawn rival F1 cars
-      g.spawnTimer -= dt;
-      if (g.spawnTimer <= 0) {
-        const lane = Math.floor(Math.random() * LANE_COUNT);
-        const livery = RIVAL_COLORS[Math.floor(Math.random() * RIVAL_COLORS.length)];
-        g.rivals.push({
-          lane,
-          y: -48,
-          speed: speedFactor * (0.58 + Math.random() * 0.16),
-          color: livery.color,
-          accent: livery.accent,
-          passed: false,
-        });
-        g.spawnTimer = Math.max(460, 920 - g.overtakes * 16);
+      for (const rival of rivalPool) {
+        const jitter = 0.96 + Math.sin(now * 0.002 + Number(rival.number)) * 0.05;
+        g.progressByCode[rival.code] = Math.min(
+          RACE_TARGET_DISTANCE,
+          (g.progressByCode[rival.code] ?? 0) + (dt / 1000) * 3.0 * rival.basePace * jitter,
+        );
       }
 
-      // Spawn DRS boost pads
-      g.boostTimer -= dt;
-      if (g.boostTimer <= 0) {
-        g.boosts.push({
+      const currentPct = Math.round(g.progressByCode[playerDriver.code] ?? 0);
+      setRacePct(currentPct);
+
+      // Smooth steering
+      const targetX = laneCenterX(g.targetLane);
+      g.playerX += (targetX - g.playerX) * Math.min(1, dt * 0.02);
+      g.scrollY = (g.scrollY + dt * speedFactor * 1.35) % 44;
+
+      // Spawn named F1 rival cars
+      g.spawnTimer -= dt;
+      if (g.spawnTimer <= 0) {
+        const rivalDriver = rivalPool[g.rivalCursor % rivalPool.length];
+        g.rivalCursor += 1;
+        g.rivals.push({
+          driver: rivalDriver,
+          lane: Math.floor(Math.random() * LANE_COUNT),
+          y: -52,
+          speed: speedFactor * (0.55 + Math.random() * 0.14),
+          passed: false,
+        });
+        g.spawnTimer = 720;
+      }
+
+      // Spawn cute DRS / Heart pickups
+      g.pickupTimer -= dt;
+      if (g.pickupTimer <= 0) {
+        g.pickups.push({
+          kind: Math.random() > 0.45 ? 'drs' : 'heart',
           lane: Math.floor(Math.random() * LANE_COUNT),
           y: -30,
           collected: false,
         });
-        g.boostTimer = 3400 + Math.random() * 1800;
+        g.pickupTimer = 2400 + Math.random() * 1400;
       }
 
-      const playerY = CANVAS_H - 58;
+      const playerY = CANVAS_H - 68;
 
-      // Update boosts
-      for (const boost of g.boosts) {
-        boost.y += dt * speedFactor;
-        if (!boost.collected && Math.abs(boost.y - playerY) < 28 && Math.abs(laneCenterX(boost.lane) - g.playerX) < 26) {
-          boost.collected = true;
-          g.drsUntil = now + 2600;
-          g.score += 150;
+      // Update pickups
+      for (const item of g.pickups) {
+        item.y += dt * speedFactor;
+        if (
+          !item.collected &&
+          Math.abs(item.y - playerY) < 28 &&
+          Math.abs(laneCenterX(item.lane) - g.playerX) < 28
+        ) {
+          item.collected = true;
+          g.drsUntil = now + 2400;
+          g.score += item.kind === 'heart' ? 200 : 150;
           setScore(g.score);
-          setStatusBanner('DRS OPEN! +150 PTS • TOP SPEED BOOST');
+          soundEngine.playBoost();
+          setStatusBanner(
+            item.kind === 'heart'
+              ? 'PADDOCK HEART TURBO! +200 PTS 💖'
+              : 'DRS SPARKLE BOOST! +150 PTS ⚡',
+          );
         }
       }
-      g.boosts = g.boosts.filter((b) => b.y < CANVAS_H + 50 && !b.collected);
+      g.pickups = g.pickups.filter((p) => p.y < CANVAS_H + 50 && !p.collected);
 
-      // Update rivals & check overtakes / collisions
-      let crashedOut = false;
+      // Update rivals
       for (const rival of g.rivals) {
         rival.y += dt * (speedFactor - rival.speed * 0.35);
         const rx = laneCenterX(rival.lane);
@@ -354,48 +470,59 @@ export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
         if (!rival.passed && rival.y > playerY + 34) {
           rival.passed = true;
           g.overtakes += 1;
-          g.score += drsActive ? 140 : 100;
-          const nextPos = Math.max(1, 20 - Math.floor(g.overtakes / 2));
+          g.score += 120;
           setOvertakes(g.overtakes);
           setScore(g.score);
-          setPosition(nextPos);
+          soundEngine.playOvertake();
+          setStatusBanner(`PASSED ${rival.driver.code} #${rival.driver.number}! ${rival.driver.nickname}`);
         }
 
-        if (now > g.invulnUntil && Math.abs(rival.y - playerY) < 42 && Math.abs(rx - g.playerX) < 28) {
-          rival.y = CANVAS_H + 100;
-          g.lives -= 1;
-          setLives(g.lives);
-          if (g.lives <= 0) {
-            crashedOut = true;
-          } else {
-            g.invulnUntil = now + 1500;
-            setStatusBanner('FRONT WING DAMAGE! 1 LIFE LEFT — KEEP IT CLEAN');
-          }
+        if (
+          !bonked &&
+          Math.abs(rival.y - playerY) < 40 &&
+          Math.abs(rx - g.playerX) < 28
+        ) {
+          rival.y = CANVAS_H + 120;
+          g.bonkUntil = now + 1100;
+          g.drsUntil = 0;
+          soundEngine.playBonk();
+          setStatusBanner(`BOOPED ${rival.driver.code}! QUICK RECOVERY... 😅`);
         }
       }
-      g.rivals = g.rivals.filter((r) => r.y < CANVAS_H + 70);
+      g.rivals = g.rivals.filter((r) => r.y < CANVAS_H + 80);
 
-      // Draw Asphalt & Kerbs
+      // Compute live race standings across all 10 F1 drivers
+      const sortedStandings: StandingsEntry[] = F1_GRID.map((d) => ({
+        code: d.code,
+        name: d.name,
+        number: d.number,
+        body: d.body,
+        progress: g.progressByCode[d.code] ?? 0,
+        isPlayer: d.code === playerDriver.code,
+      })).sort((a, b) => b.progress - a.progress);
+      setStandings(sortedStandings);
+
+      // Draw Cute Track
       ctx.fillStyle = '#090B10';
       ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-      ctx.fillStyle = '#151922';
+      ctx.fillStyle = '#161A25';
       ctx.fillRect(ROAD_LEFT, 0, ROAD_W, CANVAS_H);
 
-      // Red & white FIA kerbs
+      // Pink-Red & White cute FIA kerbs
       for (let y = -44 + g.scrollY; y < CANVAS_H + 44; y += 44) {
         ctx.fillStyle = '#E10600';
         ctx.fillRect(ROAD_LEFT - 10, y, 10, 22);
         ctx.fillRect(ROAD_LEFT + ROAD_W, y, 10, 22);
-        ctx.fillStyle = '#E5E7EB';
+        ctx.fillStyle = '#FDF2F8';
         ctx.fillRect(ROAD_LEFT - 10, y + 22, 10, 22);
         ctx.fillRect(ROAD_LEFT + ROAD_W, y + 22, 10, 22);
       }
 
-      // Lane dividers
-      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      // Lane lines
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
       ctx.lineWidth = 2;
-      ctx.setLineDash([20, 24]);
+      ctx.setLineDash([18, 24]);
       ctx.lineDashOffset = -g.scrollY;
       for (let l = 1; l < LANE_COUNT; l++) {
         const lx = ROAD_LEFT + l * LANE_W;
@@ -406,53 +533,66 @@ export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
       }
       ctx.setLineDash([]);
 
-      // Draw DRS boosts
-      for (const boost of g.boosts) {
-        const bx = laneCenterX(boost.lane);
-        ctx.fillStyle = 'rgba(0, 240, 255, 0.22)';
-        ctx.strokeStyle = '#00F0FF';
-        ctx.lineWidth = 1.5;
-        ctx.fillRect(bx - 18, boost.y - 12, 36, 24);
-        ctx.strokeRect(bx - 18, boost.y - 12, 36, 24);
-        ctx.fillStyle = '#00F0FF';
-        ctx.font = 'bold 10px monospace';
+      // Draw pickups
+      for (const item of g.pickups) {
+        const px = laneCenterX(item.lane);
+        ctx.save();
+        ctx.fillStyle = item.kind === 'heart' ? 'rgba(244, 114, 182, 0.24)' : 'rgba(0, 240, 255, 0.22)';
+        ctx.strokeStyle = item.kind === 'heart' ? '#F472B6' : '#00F0FF';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(px - 20, item.y - 13, 40, 26, 13);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 11px JetBrains Mono, monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('DRS', bx, boost.y + 4);
+        ctx.fillText(item.kind === 'heart' ? '💖 +200' : '⚡ DRS', px, item.y + 4);
+        ctx.restore();
       }
 
-      // Draw rival F1 cars
+      // Draw named rival F1 cars
       for (const rival of g.rivals) {
-        drawTopDownF1Car(
-          ctx,
-          laneCenterX(rival.lane),
-          rival.y,
-          rival.color,
-          rival.accent,
-          false,
-        );
+        drawCuteF1Car(ctx, laneCenterX(rival.lane), rival.y, rival.driver, false);
       }
 
-      // Draw player F1 car (blink briefly when invulnerable)
-      const blinkHide = now < g.invulnUntil && Math.floor(now / 90) % 2 === 0;
-      if (!blinkHide) {
-        drawTopDownF1Car(
-          ctx,
-          g.playerX,
-          playerY,
-          playerBody,
-          playerAccent,
-          true,
-          drsActive,
-        );
+      // Draw sparkle trail if DRS active
+      if (drsActive) {
+        ctx.fillStyle = '#00F0FF';
+        ctx.beginPath();
+        ctx.arc(g.playerX - 8, playerY + 34, 2.5, 0, Math.PI * 2);
+        ctx.arc(g.playerX + 8, playerY + 38, 2.5, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      if (crashedOut) {
-        setPhase('finished');
-        setStatusBanner('CHECKERED FLAG // RACE OVER');
-        if (g.score > bestScore) {
-          setBestScore(g.score);
-          localStorage.setItem('nour_f1_best_score', String(g.score));
+      // Draw player car
+      const blink = bonked && Math.floor(now / 90) % 2 === 0;
+      if (!blink) {
+        drawCuteF1Car(ctx, g.playerX, playerY, playerDriver, true, drsActive);
+      }
+
+      // Checkered flag finish!
+      if (currentPct >= RACE_TARGET_DISTANCE) {
+        const finalPos = sortedStandings.findIndex((s) => s.isPlayer) + 1;
+        const posBonus = Math.max(0, (11 - finalPos) * 100);
+        const finalScore = g.score + posBonus;
+        setScore(finalScore);
+        if (finalScore > bestScore) {
+          setBestScore(finalScore);
+          localStorage.setItem('nour_f1_best_score', String(finalScore));
         }
+        soundEngine.stopEngine();
+        if (finalPos <= 3) {
+          soundEngine.playVictoryFanfare();
+        } else {
+          soundEngine.playLightsOut();
+        }
+        setStatusBanner(
+          finalPos === 1
+            ? `P1 VICTORY!! CHAMPION OF THE GRID! 🏆💖`
+            : `FINISHED P${finalPos} / 10! (+${posBonus} FINISH BONUS) 🏁`,
+        );
+        setPhase('finished');
         return;
       }
 
@@ -463,159 +603,145 @@ export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
-  }, [phase, driverChoice, bestScore]);
+  }, [phase, playerDriver, bestScore]);
 
-  const activeDriver =
-    driverChoice === 'sainz'
-      ? { name: 'Carlos Sainz', number: '55' }
-      : { name: 'Lewis Hamilton', number: '44' };
+  const playerPosition = standings.findIndex((s) => s.isPlayer) + 1;
 
   return (
     <section id="game" className="border-b border-white/10 bg-[#0B0D12] bg-telemetry-grid py-12 sm:py-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mb-8 flex flex-col justify-between gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-end">
+        <div className="mb-6 flex flex-col justify-between gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-end">
           <div>
-            <div className="font-mono text-xs uppercase tracking-widest text-[#00F0FF]">
-              SECTOR 06 // INTERACTIVE PADDOCK ARCADE
+            <div className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-pink-400">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>SECTOR 06 // CUTE ALL-DRIVER F1 GRAND PRIX</span>
             </div>
             <h2 className="mt-1 font-display text-3xl font-black uppercase italic tracking-tight text-white sm:text-4xl">
-              Lights Out GP — Reaction & Overtake Game
+              Lights Out GP — Full Grid Race
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
-            <div className="rounded border border-[#00F0FF]/30 bg-[#00F0FF]/10 px-3 py-1.5 text-[#00F0FF]">
-              PB SCORE: <strong>{bestScore}</strong>
-            </div>
-            <div className="rounded border border-[#E10600]/40 bg-[#E10600]/10 px-3 py-1.5 text-[#ff6259]">
-              BEST REACTION: <strong>{bestReaction ? `${bestReaction} ms` : '--'}</strong>
-            </div>
+          <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-pink-400/40 bg-pink-500/10 px-3 py-1 text-pink-300">
+              <Heart className="h-3.5 w-3.5" />
+              PB: <strong>{bestScore} PTS</strong>
+            </span>
+            <span className="rounded-full border border-[#00F0FF]/40 bg-[#00F0FF]/10 px-3 py-1 text-[#00F0FF]">
+              LAP: <strong>{Math.min(3, Math.floor(racePct / 34) + 1)} / 3</strong>
+            </span>
+          </div>
+        </div>
+
+        {/* Cute 10-Driver Grid Selector */}
+        <div className="mb-6 rounded-2xl border border-white/12 bg-[#111318] p-4">
+          <div className="mb-2.5 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+            <span>CHOOSE YOUR DRIVER (RACING ALL 10 F1 DRIVERS)</span>
+            <span className="text-pink-300">{playerDriver.nickname}</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:grid-cols-10">
+            {F1_GRID.map((d) => {
+              const selected = d.code === selectedCode;
+              return (
+                <button
+                  key={d.code}
+                  type="button"
+                  disabled={phase === 'lights' || phase === 'racing'}
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setSelectedCode(d.code);
+                  }}
+                  className={`rounded-xl border px-2.5 py-2 text-center transition disabled:opacity-60 ${
+                    selected
+                      ? 'border-pink-400 bg-[#E10600]/20 shadow-[0_0_14px_rgba(244,114,182,0.25)]'
+                      : 'border-white/10 bg-[#0A0B0E] hover:border-white/25'
+                  }`}
+                >
+                  <div className="font-mono text-xs font-bold text-white">
+                    {d.code} <span className="text-[#00F0FF]">#{d.number}</span>
+                  </div>
+                  <div
+                    className="mx-auto mt-1.5 h-1.5 w-8 rounded-full"
+                    style={{ backgroundColor: d.body }}
+                  />
+                </button>
+              );
+            })}
           </div>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-12">
-          {/* Left Console: Driver Picker, FIA Start Lights, Telemetry */}
-          <div className="flex flex-col justify-between gap-4 rounded-xl border border-white/12 bg-[#111318] p-5 lg:col-span-5">
-            <div>
-              <div className="mb-3 flex items-center justify-between font-mono text-[11px] uppercase tracking-widest text-zinc-400">
-                <span className="flex items-center gap-1.5 text-[#E10600]">
-                  <Gamepad2 className="h-3.5 w-3.5" />
-                  1. PICK YOUR CAR
+          {/* Left: Start Lights, Controls, Mini Live Standings */}
+          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/12 bg-[#111318] p-5 lg:col-span-5">
+            {/* FIA 5-Red-Light Start Gantry */}
+            <div className="rounded-xl border border-white/12 bg-[#090B10] p-4">
+              <div className="mb-2.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-zinc-400">
+                <span>FIA START LIGHTS</span>
+                <span className="text-[#00F0FF]">
+                  {reactionMs ? `${reactionMs} MS LAUNCH` : '5-LIGHT SEQUENCE'}
                 </span>
-                <span>FERRARI SPEC</span>
               </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                {(
-                  [
-                    { id: 'sainz', name: 'Carlos Sainz', num: '55' },
-                    { id: 'hamilton', name: 'Lewis Hamilton', num: '44' },
-                  ] as const
-                ).map((d) => {
-                  const selected = driverChoice === d.id;
+              <div className="grid grid-cols-5 gap-2">
+                {[1, 2, 3, 4, 5].map((pod) => {
+                  const isLit = phase === 'lights' && litLights >= pod;
                   return (
-                    <button
-                      key={d.id}
-                      type="button"
-                      disabled={phase === 'lights' || phase === 'racing'}
-                      onClick={() => setDriverChoice(d.id)}
-                      className={`rounded-lg border p-3 text-left transition disabled:opacity-60 ${
-                        selected
-                          ? 'border-[#E10600] bg-[#E10600]/15'
-                          : 'border-white/10 bg-[#0A0B0E] hover:border-white/25'
-                      }`}
+                    <div
+                      key={pod}
+                      className="flex flex-col items-center gap-1.5 rounded-lg border border-white/10 bg-[#12151E] py-2"
                     >
-                      <div className="flex items-center justify-between font-display text-sm font-bold uppercase text-white">
-                        <span>{d.name.split(' ')[1]}</span>
-                        <span className="text-[#E10600]">#{d.num}</span>
-                      </div>
-                      <div className="mt-1">
-                        <F1CarVisual
-                          compact
-                          number={d.num}
-                          driverName={d.name}
-                          livery={{
-                            body: '#DC0000',
-                            secondary: d.num === '44' ? '#00F0FF' : '#FFFFFF',
-                            wing: '#14161B',
-                            helmet: d.num === '44' ? '#FACC15' : '#FFFFFF',
-                            tyreRing: '#E10600',
-                          }}
-                        />
-                      </div>
-                    </button>
+                      <span
+                        className={`h-3.5 w-3.5 rounded-full transition ${
+                          isLit ? 'bg-[#E10600] shadow-[0_0_12px_#E10600]' : 'bg-zinc-800'
+                        }`}
+                      />
+                      <span
+                        className={`h-3.5 w-3.5 rounded-full transition ${
+                          isLit ? 'bg-[#E10600] shadow-[0_0_12px_#E10600]' : 'bg-zinc-800'
+                        }`}
+                      />
+                    </div>
                   );
                 })}
               </div>
+            </div>
 
-              {/* FIA 5-Red-Light Start Gantry */}
-              <div className="mt-5 rounded-lg border border-white/12 bg-[#090B10] p-4">
-                <div className="mb-2.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-zinc-400">
-                  <span>FIA START GANTRY</span>
-                  <span className="text-[#00F0FF]">
-                    {reactionMs ? `${reactionMs} MS LAUNCH` : '5-LIGHT SEQUENCE'}
-                  </span>
-                </div>
-                <div className="grid grid-cols-5 gap-2.5">
-                  {[1, 2, 3, 4, 5].map((pod) => {
-                    const isLit = phase === 'lights' && litLights >= pod;
-                    return (
-                      <div
-                        key={pod}
-                        className="flex flex-col items-center gap-1.5 rounded border border-white/10 bg-[#12151E] py-2"
-                      >
-                        <span
-                          className={`h-3.5 w-3.5 rounded-full transition ${
-                            isLit
-                              ? 'bg-[#E10600] shadow-[0_0_12px_#E10600]'
-                              : 'bg-zinc-800'
-                          }`}
-                        />
-                        <span
-                          className={`h-3.5 w-3.5 rounded-full transition ${
-                            isLit
-                              ? 'bg-[#E10600] shadow-[0_0_12px_#E10600]'
-                              : 'bg-zinc-800'
-                          }`}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
+            {/* Live All-Driver Race Standings Tower */}
+            <div className="rounded-xl border border-white/10 bg-[#0A0B0E] p-3.5">
+              <div className="mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                <span className="flex items-center gap-1.5 text-white">
+                  <Trophy className="h-3.5 w-3.5 text-amber-400" />
+                  LIVE GRID STANDINGS
+                </span>
+                <span className="text-pink-300">YOU: P{playerPosition}</span>
               </div>
-
-              {/* Live HUD Readouts */}
-              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-2">
-                <div className="rounded border border-white/10 bg-[#0A0B0E] p-3">
-                  <div className="font-mono text-[10px] text-zinc-400">POSITION</div>
-                  <div className="font-display text-2xl font-black italic text-[#00F0FF]">
-                    P{position}
+              <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
+                {standings.map((entry, idx) => (
+                  <div
+                    key={entry.code}
+                    className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 ${
+                      entry.isPlayer
+                        ? 'border-pink-400/70 bg-pink-500/15 text-white'
+                        : 'border-white/8 bg-[#111318] text-zinc-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-5 text-[10px] text-zinc-400">P{idx + 1}</span>
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: entry.body }}
+                      />
+                      <span className="font-bold">{entry.code}</span>
+                    </div>
+                    <span className="text-[10px] text-[#00F0FF]">
+                      {Math.round(entry.progress)}%
+                    </span>
                   </div>
-                </div>
-                <div className="rounded border border-white/10 bg-[#0A0B0E] p-3">
-                  <div className="font-mono text-[10px] text-zinc-400">SCORE</div>
-                  <div className="font-display text-2xl font-black italic text-white">
-                    {score}
-                  </div>
-                </div>
-                <div className="rounded border border-white/10 bg-[#0A0B0E] p-3">
-                  <div className="font-mono text-[10px] text-zinc-400">OVERTAKES</div>
-                  <div className="font-display text-2xl font-black italic text-white">
-                    {overtakes}
-                  </div>
-                </div>
-                <div className="rounded border border-white/10 bg-[#0A0B0E] p-3">
-                  <div className="font-mono text-[10px] text-zinc-400">WING LIVES</div>
-                  <div className="font-display text-2xl font-black italic text-[#E10600]">
-                    {'● '.repeat(Math.max(0, lives)) || 'DNF'}
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
 
-            {/* Action Buttons */}
+            {/* Status & Launch/Start Button */}
             <div className="space-y-2.5">
-              <div className="rounded border border-white/10 bg-black/40 px-3 py-2 font-mono text-[11px] text-zinc-300">
+              <div className="rounded-xl border border-pink-400/25 bg-black/40 px-3.5 py-2 font-mono text-[11px] text-pink-200">
                 {statusBanner}
               </div>
 
@@ -623,7 +749,7 @@ export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
                 <button
                   type="button"
                   onClick={handleLaunchAction}
-                  className="flex w-full items-center justify-center gap-2 rounded bg-[#00F0FF] px-4 py-3 font-display text-base font-black uppercase tracking-wider text-[#0A0B0E] shadow-[0_0_20px_rgba(0,240,255,0.4)] transition hover:bg-[#52f5ff]"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#00F0FF] px-4 py-3 font-display text-base font-black uppercase tracking-wider text-[#0A0B0E] shadow-[0_0_20px_rgba(0,240,255,0.4)] transition hover:bg-[#52f5ff]"
                 >
                   <Zap className="h-4 w-4" />
                   <span>LAUNCH CAR (OR SPACE)</span>
@@ -632,16 +758,12 @@ export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
                 <button
                   type="button"
                   onClick={startLightsSequence}
-                  className="flex w-full items-center justify-center gap-2 rounded bg-[#E10600] px-4 py-3 font-display text-base font-black uppercase tracking-wider text-white shadow-[0_0_22px_rgba(225,6,0,0.35)] transition hover:bg-[#ff1b14]"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#E10600] px-4 py-3 font-display text-base font-black uppercase tracking-wider text-white shadow-[0_0_22px_rgba(225,6,0,0.35)] transition hover:bg-[#ff1b14]"
                 >
-                  {phase === 'idle' ? (
-                    <Flag className="h-4 w-4" />
-                  ) : (
-                    <RotateCcw className="h-4 w-4" />
-                  )}
+                  {phase === 'idle' ? <Flag className="h-4 w-4" /> : <RotateCcw className="h-4 w-4" />}
                   <span>
                     {phase === 'idle'
-                      ? `START RACE AS #${activeDriver.number}`
+                      ? `RACE AS ${playerDriver.code} #${playerDriver.number}`
                       : 'RACE AGAIN'}
                   </span>
                 </button>
@@ -649,62 +771,65 @@ export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
             </div>
           </div>
 
-          {/* Right Track Canvas + Touch Controls */}
-          <div className="flex flex-col justify-between rounded-xl border border-white/12 bg-[#090B10] p-4 lg:col-span-7">
-            <div className="mb-3 flex items-center justify-between font-mono text-xs text-zinc-400">
-              <span className="flex items-center gap-2 text-zinc-200">
-                <Trophy className="h-3.5 w-3.5 text-[#00F0FF]" />
-                <span>DRIVER: {activeDriver.name.toUpperCase()} #{activeDriver.number}</span>
+          {/* Right: Cute Grand Prix Track Canvas */}
+          <div className="flex flex-col justify-between rounded-2xl border border-white/12 bg-[#090B10] p-4 lg:col-span-7">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-zinc-300">
+              <span>
+                {playerDriver.name.toUpperCase()} #{playerDriver.number} •{' '}
+                <span className="text-pink-300">{overtakes} OVERTAKES</span>
               </span>
-              <span className="text-[#00F0FF]">{speedKmh} KM/H</span>
+              <div className="flex items-center gap-3">
+                <span className="text-white">SCORE: {score}</span>
+                <span className="text-[#00F0FF]">{speedKmh} KM/H</span>
+              </div>
             </div>
 
-            <div className="relative flex items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-[#0A0B0E]">
+            <div className="relative flex items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#0A0B0E]">
               <canvas
                 ref={canvasRef}
                 width={CANVAS_W}
                 height={CANVAS_H}
-                className="block h-auto w-full max-w-[480px]"
+                className="block h-auto w-full max-w-[460px]"
               />
 
               {phase !== 'racing' && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0A0B0E]/82 p-6 text-center backdrop-blur-[2px]">
-                  <div className="w-48">
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0A0B0E]/85 p-6 text-center backdrop-blur-[2px]">
+                  <div className="w-44">
                     <F1CarVisual
-                      number={activeDriver.number}
-                      driverName={activeDriver.name}
+                      number={playerDriver.number}
+                      driverName={playerDriver.name}
                       livery={{
-                        body: '#DC0000',
-                        secondary: activeDriver.number === '44' ? '#00F0FF' : '#FFFFFF',
+                        body: playerDriver.body,
+                        secondary: playerDriver.accent,
                         wing: '#14161B',
-                        helmet: activeDriver.number === '44' ? '#FACC15' : '#FFFFFF',
+                        helmet: playerDriver.helmet,
                         tyreRing: '#E10600',
                       }}
                     />
                   </div>
                   <h3 className="mt-2 font-display text-2xl font-black uppercase italic text-white">
                     {phase === 'jumpstart'
-                      ? 'Jump Start Penalty!'
+                      ? 'Oops! Jump Start! 😅'
                       : phase === 'finished'
-                        ? `Finished P${position} • ${score} PTS`
-                        : 'Ready on the Grid'}
+                        ? `Finished P${playerPosition} / 10! 🏆`
+                        : `${playerDriver.name} Ready!`}
                   </h3>
                   <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-zinc-300">
-                    Nail the 5-light start (&lt; 280 ms for instant DRS), steer across lanes with{' '}
-                    <strong className="text-[#00F0FF]">← / →</strong> or the buttons below, hit{' '}
-                    <strong className="text-[#00F0FF]">DRS</strong> pads, and overtake rivals to climb from P20 to P1.
+                    Race all 10 F1 drivers across 3 laps! Dodge rivals, collect{' '}
+                    <strong className="text-pink-300">💖 Hearts</strong> &{' '}
+                    <strong className="text-[#00F0FF]">⚡ DRS</strong> sparkles, and steer with{' '}
+                    <strong className="text-[#00F0FF]">← / →</strong>.
                   </p>
                 </div>
               )}
             </div>
 
-            {/* Mobile / Mouse Steering Controls */}
             <div className="mt-3 grid grid-cols-2 gap-3">
               <button
                 type="button"
                 disabled={phase !== 'racing'}
                 onClick={() => steerLane(-1)}
-                className="flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] py-2.5 font-mono text-xs font-bold text-white transition hover:border-[#00F0FF]/50 active:scale-[0.99] disabled:opacity-40"
+                className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] py-2.5 font-mono text-xs font-bold text-white transition hover:border-pink-400/50 active:scale-[0.99] disabled:opacity-40"
               >
                 <ArrowLeft className="h-4 w-4 text-[#00F0FF]" />
                 <span>STEER LEFT (←)</span>
@@ -713,7 +838,7 @@ export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
                 type="button"
                 disabled={phase !== 'racing'}
                 onClick={() => steerLane(1)}
-                className="flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] py-2.5 font-mono text-xs font-bold text-white transition hover:border-[#00F0FF]/50 active:scale-[0.99] disabled:opacity-40"
+                className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] py-2.5 font-mono text-xs font-bold text-white transition hover:border-pink-400/50 active:scale-[0.99] disabled:opacity-40"
               >
                 <span>STEER RIGHT (→)</span>
                 <ArrowRight className="h-4 w-4 text-[#00F0FF]" />

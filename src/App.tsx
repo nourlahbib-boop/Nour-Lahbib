@@ -7,6 +7,7 @@ import { MomentsAndCircuitsSection } from './components/MomentsAndCircuitsSectio
 import { PitWallNav, type ViewMode } from './components/PitWallNav';
 import { RacePulseSection } from './components/RacePulseSection';
 import { SlideControls, type SlideDefinition } from './components/SlideControls';
+import { soundEngine } from './utils/soundEngine';
 
 const SLIDES: readonly SlideDefinition[] = [
   { id: 'intro', code: '01', label: 'DRIVER CARD', title: 'Nour Lahbib #55 & Origin Story' },
@@ -23,12 +24,23 @@ export function App() {
   const [direction, setDirection] = useState<'next' | 'prev'>('next');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isGameplayActive, setIsGameplayActive] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
   const touchStartX = useRef<number | null>(null);
+
+  const toggleMute = useCallback(() => {
+    setIsMuted((prev) => {
+      const next = !prev;
+      soundEngine.setMuted(next);
+      if (!next) soundEngine.playClick();
+      return next;
+    });
+  }, []);
 
   const selectSlide = useCallback(
     (nextIndex: number) => {
       const clamped = Math.max(0, Math.min(SLIDES.length - 1, nextIndex));
       if (clamped === activeSlideIndex) return;
+      soundEngine.playSlideSwitch();
       setDirection(clamped > activeSlideIndex ? 'next' : 'prev');
       setActiveSlideIndex(clamped);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -120,8 +132,13 @@ export function App() {
         slides={SLIDES}
         activeSlideIndex={activeSlideIndex}
         viewMode={viewMode}
+        isMuted={isMuted}
         onSelectSlide={selectSlide}
-        onChangeViewMode={setViewMode}
+        onChangeViewMode={(mode) => {
+          soundEngine.playClick();
+          setViewMode(mode);
+        }}
+        onToggleMute={toggleMute}
       />
 
       {viewMode === 'slides' ? (

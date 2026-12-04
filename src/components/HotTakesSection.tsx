@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Flame, MessageSquareQuote, ThumbsUp } from 'lucide-react';
 import { PROFILE, type HotTake } from '../data/profile';
+import { soundEngine } from '../utils/soundEngine';
 
 const TYRE_STYLES: Record<HotTake['tyre'], { ring: string; label: string }> = {
   SOFT: { ring: 'border-[#E10600] text-[#ff5750]', label: 'S' },
@@ -13,6 +14,7 @@ export function HotTakesSection() {
   const [votedIds, setVotedIds] = useState<Record<string, boolean>>({});
 
   const toggleVote = (id: string) => {
+    soundEngine.playClick();
     setVotedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 

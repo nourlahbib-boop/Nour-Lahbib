@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Compass, Flag, History, MapPin } from 'lucide-react';
 import { PROFILE } from '../data/profile';
+import { soundEngine } from '../utils/soundEngine';
 
 export function MomentsAndCircuitsSection() {
   const [selectedId, setSelectedId] = useState(PROFILE.circuits[0].id);
@@ -85,7 +86,10 @@ export function MomentsAndCircuitsSection() {
                   <button
                     key={circuit.id}
                     type="button"
-                    onClick={() => setSelectedId(circuit.id)}
+                    onClick={() => {
+                      soundEngine.playClick();
+                      setSelectedId(circuit.id);
+                    }}
                     className={`flex w-full items-center justify-between rounded-lg border px-4 py-3 text-left transition ${
                       isSelected
                         ? 'border-[#E10600] bg-[#E10600]/15 shadow-[0_0_20px_rgba(225,6,0,0.2)]'
