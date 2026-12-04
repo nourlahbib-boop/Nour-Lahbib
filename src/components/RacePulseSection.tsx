@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Calendar, ExternalLink, RefreshCw, Timer, Trophy, Wifi, WifiOff } from 'lucide-react';
+import { getTeamLivery } from '../data/liveries';
 import { PROFILE } from '../data/profile';
 import { loadF1LiveData, type F1LiveBundle } from '../services/f1Api';
+import { F1CarVisual } from './F1CarVisual';
 
 interface CountdownParts {
   days: string;
@@ -232,6 +234,14 @@ export function RacePulseSection() {
                           <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#00F0FF]">
                             {row.code}
                           </span>
+                          <div className="hidden sm:block">
+                            <F1CarVisual
+                              compact
+                              number={row.number}
+                              driverName={row.driverName}
+                              livery={getTeamLivery(row.constructorName, row.driverName)}
+                            />
+                          </div>
                           <div>
                             <div className="font-display text-base font-bold text-white">
                               {row.driverName}

@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
 
 export interface SlideDefinition {
-  id: 'intro' | 'grid' | 'takes' | 'circuits' | 'pulse';
+  id: 'intro' | 'grid' | 'takes' | 'circuits' | 'pulse' | 'game';
   code: string;
   label: string;
   title: string;
@@ -86,7 +86,7 @@ export function SlideControls({
         {/* Right controls: Fullscreen + Next */}
         <div className="flex items-center gap-2">
           <span className="hidden font-mono text-[10px] text-zinc-500 lg:inline">
-            ← → KEYS • 1-5 JUMP
+            ← → KEYS • 1-{slides.length} JUMP
           </span>
 
           <button

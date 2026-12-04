@@ -1,5 +1,6 @@
 import { Activity, ChevronDown, Flag, Gauge } from 'lucide-react';
 import { PROFILE } from '../data/profile';
+import { F1CarVisual } from './F1CarVisual';
 
 const ACCENT_MAP = {
   red: 'border-l-[#E10600] text-[#E10600]',
@@ -184,6 +185,25 @@ export function DriverHeroSection() {
                     strokeLinejoin="round"
                   />
                 </svg>
+              </div>
+
+              {/* Nour's #55 F1 Car */}
+              <div className="mt-3 rounded-lg border border-white/10 bg-[#0A0B0E]/90 px-3 py-2">
+                <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                  <span>CHASSIS // SF-55 NOUR SPEC</span>
+                  <span className="text-[#E10600]">PIRELLI SOFT</span>
+                </div>
+                <F1CarVisual
+                  number={identity.number}
+                  driverName={identity.name}
+                  livery={{
+                    body: '#E10600',
+                    secondary: '#00F0FF',
+                    wing: '#14161B',
+                    helmet: '#FFFFFF',
+                    tyreRing: '#E10600',
+                  }}
+                />
               </div>
 
               {/* 4 Fan Telemetry readouts */}

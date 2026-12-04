@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DriverHeroSection } from './components/DriverHeroSection';
+import { F1GameSection } from './components/F1GameSection';
 import { GridAllegiancesSection } from './components/GridAllegiancesSection';
 import { HotTakesSection } from './components/HotTakesSection';
 import { MomentsAndCircuitsSection } from './components/MomentsAndCircuitsSection';
@@ -13,6 +14,7 @@ const SLIDES: readonly SlideDefinition[] = [
   { id: 'takes', code: '03', label: 'HOT TAKES', title: 'Paddock Calls & Steward Reviews' },
   { id: 'circuits', code: '04', label: 'CIRCUITS', title: 'Iconic Moments & Circuit Bucket List' },
   { id: 'pulse', code: '05', label: 'RACE PULSE', title: 'Live Countdown, Standings & Comms' },
+  { id: 'game', code: '06', label: 'F1 GAME', title: 'Lights Out GP Reaction & Overtake Game' },
 ];
 
 export function App() {
@@ -20,6 +22,7 @@ export function App() {
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [direction, setDirection] = useState<'next' | 'prev'>('next');
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isGameplayActive, setIsGameplayActive] = useState(false);
   const touchStartX = useRef<number | null>(null);
 
   const selectSlide = useCallback(
@@ -62,7 +65,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (viewMode !== 'slides') return;
+    if (viewMode !== 'slides' || isGameplayActive) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -81,7 +84,7 @@ export function App() {
       } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
         e.preventDefault();
         goPrev();
-      } else if (e.key >= '1' && e.key <= '5') {
+      } else if (e.key >= '1' && e.key <= String(SLIDES.length)) {
         e.preventDefault();
         selectSlide(Number(e.key) - 1);
       } else if (e.key === 'f' || e.key === 'F') {
@@ -92,7 +95,7 @@ export function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [viewMode, goNext, goPrev, selectSlide, toggleFullscreen]);
+  }, [viewMode, isGameplayActive, goNext, goPrev, selectSlide, toggleFullscreen]);
 
   const renderActiveSlide = () => {
     switch (SLIDES[activeSlideIndex].id) {
@@ -106,6 +109,8 @@ export function App() {
         return <MomentsAndCircuitsSection />;
       case 'pulse':
         return <RacePulseSection />;
+      case 'game':
+        return <F1GameSection onGameplayActiveChange={setIsGameplayActive} />;
     }
   };
 
@@ -124,10 +129,11 @@ export function App() {
           <main
             className="pb-20"
             onTouchStart={(e) => {
+              if (isGameplayActive) return;
               touchStartX.current = e.touches[0]?.clientX ?? null;
             }}
             onTouchEnd={(e) => {
-              if (touchStartX.current === null) return;
+              if (isGameplayActive || touchStartX.current === null) return;
               const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
               const delta = endX - touchStartX.current;
               touchStartX.current = null;
@@ -163,6 +169,7 @@ export function App() {
           <HotTakesSection />
           <MomentsAndCircuitsSection />
           <RacePulseSection />
+          <F1GameSection onGameplayActiveChange={setIsGameplayActive} />
         </main>
       )}
     </div>

@@ -1,5 +1,7 @@
 import { Crown, Shield, Sparkles, Trophy } from 'lucide-react';
+import { getTeamLivery } from '../data/liveries';
 import { PROFILE } from '../data/profile';
+import { F1CarVisual } from './F1CarVisual';
 
 export function GridAllegiancesSection() {
   const { favoriteTeam, favoriteLegend, favoriteDrivers, dreamLineup } = PROFILE.allegiances;
@@ -76,6 +78,14 @@ export function GridAllegiancesSection() {
               “{favoriteLegend.tagline}”
             </p>
             <p className="mt-3 text-sm leading-relaxed text-zinc-300">{favoriteLegend.why}</p>
+
+            <div className="mt-4 rounded-lg border border-white/10 bg-[#0A0C10]/80 px-3 py-2">
+              <F1CarVisual
+                number={favoriteLegend.number}
+                driverName={favoriteLegend.name}
+                livery={getTeamLivery('ferrari', favoriteLegend.name)}
+              />
+            </div>
           </div>
         </div>
 
@@ -107,6 +117,14 @@ export function GridAllegiancesSection() {
                 <div className="font-display text-4xl font-black italic leading-none text-white/20 transition group-hover:text-white/40">
                   #{driver.number}
                 </div>
+              </div>
+
+              <div className="mt-4 rounded-lg border border-white/10 bg-[#0B0D12] px-3 py-2">
+                <F1CarVisual
+                  number={driver.number}
+                  driverName={driver.name}
+                  livery={getTeamLivery(driver.name, driver.name)}
+                />
               </div>
 
               <p className="mt-4 text-sm leading-relaxed text-zinc-300">{driver.why}</p>
@@ -141,7 +159,7 @@ export function GridAllegiancesSection() {
               </p>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:min-w-[420px]">
+            <div className="grid gap-3 sm:grid-cols-2 lg:min-w-[440px]">
               {[dreamLineup.car1, dreamLineup.car2].map((car) => (
                 <div
                   key={car.number}
@@ -158,8 +176,18 @@ export function GridAllegiancesSection() {
                       #{car.number}
                     </span>
                   </div>
-                  <div className="mt-2 h-1 w-full rounded-full bg-white/10">
-                    <div className="h-1 w-4/5 rounded-full bg-gradient-to-r from-[#E10600] to-[#00F0FF]" />
+                  <div className="mt-2">
+                    <F1CarVisual
+                      number={car.number}
+                      driverName={car.driver}
+                      livery={{
+                        body: '#DC0000',
+                        secondary: car.number === '44' ? '#00F0FF' : '#FFFFFF',
+                        wing: '#111318',
+                        helmet: car.number === '44' ? '#FACC15' : '#FFFFFF',
+                        tyreRing: '#E10600',
+                      }}
+                    />
                   </div>
                 </div>
               ))}
