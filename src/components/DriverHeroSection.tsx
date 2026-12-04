@@ -67,14 +67,18 @@ export function DriverHeroSection({ onPlayGame, onGoToGrid }: DriverHeroSectionP
       id="intro"
       className="relative overflow-hidden border-b border-white/10 bg-telemetry-grid pt-12 pb-16 sm:pt-16 sm:pb-24"
     >
-      {/* Ambient pit-wall glows */}
+      {/* Ambient fun neon pit-wall glows */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#E10600]/15 blur-[110px]"
+        className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#FF3E9D]/20 blur-[110px]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-24 -right-24 h-80 w-80 rounded-full bg-[#00F0FF]/10 blur-[120px]"
+        className="pointer-events-none absolute top-24 -right-24 h-80 w-80 rounded-full bg-[#00F0FF]/18 blur-[120px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 left-1/3 h-64 w-64 rounded-full bg-[#FF8A00]/12 blur-[120px]"
       />
 
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
@@ -138,17 +142,39 @@ export function DriverHeroSection({ onPlayGame, onGoToGrid }: DriverHeroSectionP
               ))}
             </div>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            {/* Advertising / Showcase Highlights */}
+            <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {[
+                { label: 'F1 ARCADE', value: '2 GAMES' },
+                { label: 'GRID SIZE', value: '10 DRIVERS' },
+                { label: 'LIVE DATA', value: 'F1 API' },
+                { label: 'COLLABS', value: 'OPEN 📣' },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-xl border border-pink-400/25 bg-[#151830]/80 px-3 py-2 text-center"
+                >
+                  <div className="font-mono text-[9px] tracking-widest text-pink-300">
+                    {item.label}
+                  </div>
+                  <div className="font-display text-sm font-black uppercase text-white">
+                    {item.value}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() => {
                   soundEngine.playLightsOut();
                   onPlayGame?.();
                 }}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#E10600] px-5 py-2.5 font-display text-sm font-black uppercase tracking-wider text-white shadow-[0_0_26px_rgba(225,6,0,0.42)] transition hover:scale-[1.02] hover:bg-[#ff1b14]"
+                className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#FF1E42] via-[#FF3E9D] to-[#FF8A00] px-5 py-2.5 font-display text-sm font-black uppercase tracking-wider text-white shadow-[0_0_26px_rgba(255,62,157,0.45)] transition hover:scale-[1.02]"
               >
                 <Gamepad2 className="h-4 w-4" />
-                <span>Play 10-Driver F1 Game</span>
+                <span>Play 2 F1 Games</span>
               </button>
               <button
                 type="button"

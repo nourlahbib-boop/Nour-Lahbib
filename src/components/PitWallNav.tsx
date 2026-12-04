@@ -37,7 +37,7 @@ export function PitWallNav({
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#0A0B0E]/92 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-pink-400/20 bg-[#0E1020]/92 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <button
           type="button"

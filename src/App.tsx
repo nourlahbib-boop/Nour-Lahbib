@@ -133,7 +133,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0B0E] text-[#F3F4F6]">
+    <div className="min-h-screen bg-[#0E1020] text-[#F8FAFC]">
       <PitWallNav
         slides={SLIDES}
         activeSlideIndex={activeSlideIndex}

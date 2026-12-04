@@ -30,11 +30,11 @@ export function SlideControls({
   const progressPct = ((activeIndex + 1) / slides.length) * 100;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-[#0A0B0E]/95 backdrop-blur-md">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-pink-400/25 bg-[#0E1020]/95 backdrop-blur-md">
       {/* Telemetry progress bar */}
       <div className="h-0.5 w-full bg-white/10">
         <div
-          className="h-full bg-gradient-to-r from-[#E10600] via-[#ff3b34] to-[#00F0FF] transition-all duration-300"
+          className="h-full bg-gradient-to-r from-[#FF1E42] via-[#FF3E9D] to-[#00F0FF] transition-all duration-300"
           style={{ width: `${progressPct}%` }}
         />
       </div>

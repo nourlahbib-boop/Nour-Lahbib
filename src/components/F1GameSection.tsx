@@ -3,14 +3,17 @@ import {
   ArrowLeft,
   ArrowRight,
   Flag,
+  Gamepad2,
   Heart,
   RotateCcw,
   Sparkles,
   Trophy,
+  Wrench,
   Zap,
 } from 'lucide-react';
 import { soundEngine } from '../utils/soundEngine';
 import { F1CarVisual } from './F1CarVisual';
+import { PitStopGame } from './PitStopGame';
 
 type GamePhase = 'idle' | 'lights' | 'racing' | 'jumpstart' | 'finished';
 
@@ -172,6 +175,7 @@ function drawCuteF1Car(
 }
 
 export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
+  const [arcadeTab, setArcadeTab] = useState<'gp' | 'pitstop'>('gp');
   const [selectedCode, setSelectedCode] = useState<string>('SAI');
   const [phase, setPhase] = useState<GamePhase>('idle');
   const [litLights, setLitLights] = useState(0);
@@ -608,29 +612,70 @@ export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
   const playerPosition = standings.findIndex((s) => s.isPlayer) + 1;
 
   return (
-    <section id="game" className="border-b border-white/10 bg-[#0B0D12] bg-telemetry-grid py-12 sm:py-16">
+    <section id="game" className="border-b border-white/10 bg-[#0E1020] bg-telemetry-grid py-12 sm:py-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-6 flex flex-col justify-between gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-end">
           <div>
             <div className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-pink-400">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>SECTOR 06 // CUTE ALL-DRIVER F1 GRAND PRIX</span>
+              <Sparkles className="h-3.5 w-3.5 text-[#FF8A00]" />
+              <span>SECTOR 06 // DOUBLE F1 ARCADE ZONE</span>
             </div>
             <h2 className="mt-1 font-display text-3xl font-black uppercase italic tracking-tight text-white sm:text-4xl">
-              Lights Out GP — Full Grid Race
+              {arcadeTab === 'gp'
+                ? 'Lights Out GP — Full Grid Race'
+                : 'Pit Stop Blitz — 2.0s Reflex Challenge'}
             </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-pink-400/40 bg-pink-500/10 px-3 py-1 text-pink-300">
-              <Heart className="h-3.5 w-3.5" />
-              PB: <strong>{bestScore} PTS</strong>
-            </span>
-            <span className="rounded-full border border-[#00F0FF]/40 bg-[#00F0FF]/10 px-3 py-1 text-[#00F0FF]">
-              LAP: <strong>{Math.min(3, Math.floor(racePct / 34) + 1)} / 3</strong>
-            </span>
+            <div className="inline-flex rounded-xl border border-white/15 bg-[#151830] p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setArcadeTab('gp');
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition ${
+                  arcadeTab === 'gp'
+                    ? 'bg-gradient-to-r from-[#FF1E42] to-[#FF3E9D] text-white'
+                    : 'text-zinc-300 hover:text-white'
+                }`}
+              >
+                <Gamepad2 className="h-3.5 w-3.5" />
+                <span>10-DRIVER GP</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setArcadeTab('pitstop');
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition ${
+                  arcadeTab === 'pitstop'
+                    ? 'bg-gradient-to-r from-[#FF8A00] to-[#FF3E9D] text-white'
+                    : 'text-zinc-300 hover:text-white'
+                }`}
+              >
+                <Wrench className="h-3.5 w-3.5" />
+                <span>PIT STOP BLITZ</span>
+              </button>
+            </div>
           </div>
         </div>
+
+        {arcadeTab === 'pitstop' ? (
+          <PitStopGame />
+        ) : (
+          <>
+            <div className="mb-4 flex flex-wrap items-center gap-2.5 font-mono text-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-pink-400/40 bg-pink-500/15 px-3 py-1 text-pink-200">
+                <Heart className="h-3.5 w-3.5" />
+                PB: <strong>{bestScore} PTS</strong>
+              </span>
+              <span className="rounded-full border border-[#00F0FF]/40 bg-[#00F0FF]/15 px-3 py-1 text-[#00F0FF]">
+                LAP: <strong>{Math.min(3, Math.floor(racePct / 34) + 1)} / 3</strong>
+              </span>
+            </div>
 
         {/* Cute 10-Driver Grid Selector */}
         <div className="mb-6 rounded-2xl border border-white/12 bg-[#111318] p-4">
@@ -846,6 +891,8 @@ export function F1GameSection({ onGameplayActiveChange }: F1GameSectionProps) {
             </div>
           </div>
         </div>
+          </>
+        )}
       </div>
     </section>
   );

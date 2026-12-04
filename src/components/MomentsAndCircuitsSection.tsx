@@ -9,7 +9,7 @@ export function MomentsAndCircuitsSection() {
     PROFILE.circuits.find((c) => c.id === selectedId) ?? PROFILE.circuits[0];
 
   return (
-    <section id="circuits" className="border-b border-white/10 bg-[#0D0F14] py-16 sm:py-20">
+    <section id="circuits" className="border-b border-white/10 bg-[#12152B] py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Part A: Iconic Moments */}
         <div className="mb-14">

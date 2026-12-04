@@ -149,6 +149,22 @@ class SoundEngine {
     osc.stop(now + 0.25);
   }
 
+  public playWheelGun(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(980, now);
+    osc.frequency.exponentialRampToValueAtTime(1650, now + 0.08);
+    gain.gain.setValueAtTime(0.075, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.095);
+  }
+
   public playVictoryFanfare(): void {
     const ctx = this.ensureContext();
     if (!ctx) return;

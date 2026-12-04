@@ -7,7 +7,7 @@ export function GridAllegiancesSection() {
   const { favoriteTeam, favoriteLegend, favoriteDrivers, dreamLineup } = PROFILE.allegiances;
 
   return (
-    <section id="grid" className="border-b border-white/10 bg-[#0C0E13] py-16 sm:py-20">
+    <section id="grid" className="border-b border-white/10 bg-[#12152B] py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Section header */}
         <div className="mb-10 flex flex-col justify-between gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-end">

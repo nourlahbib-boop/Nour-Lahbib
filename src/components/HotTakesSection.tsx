@@ -19,7 +19,7 @@ export function HotTakesSection() {
   };
 
   return (
-    <section id="takes" className="border-b border-white/10 bg-[#0A0B0E] bg-telemetry-grid py-16 sm:py-20">
+    <section id="takes" className="border-b border-white/10 bg-[#0E1020] bg-telemetry-grid py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-10 flex flex-col justify-between gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-end">
           <div>

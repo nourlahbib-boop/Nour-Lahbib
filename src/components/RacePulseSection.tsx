@@ -82,7 +82,7 @@ export function RacePulseSection() {
   }, [bundle]);
 
   return (
-    <section id="pulse" className="bg-[#0A0B0E] py-16 sm:py-20">
+    <section id="pulse" className="bg-[#0E1020] py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-10 flex flex-col justify-between gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-end">
           <div>
@@ -332,11 +332,44 @@ export function RacePulseSection() {
                 setCopiedPromo(true);
                 window.setTimeout(() => setCopiedPromo(false), 2400);
               }}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#E10600] px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-white shadow-[0_0_20px_rgba(225,6,0,0.35)] transition hover:bg-[#ff1b14]"
+              className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#FF1E42] via-[#FF3E9D] to-[#FF8A00] px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-white shadow-[0_0_20px_rgba(255,62,157,0.4)] transition hover:scale-[1.02]"
             >
               {copiedPromo ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
               <span>{copiedPromo ? 'PROMO LINK COPIED!' : 'COPY SHARE LINK'}</span>
             </button>
+          </div>
+
+          <div className="mb-5 grid gap-3 sm:grid-cols-3">
+            {[
+              {
+                badge: 'LIVE EVENTS',
+                title: 'F1 Watch Parties',
+                desc: 'Host high-energy Grand Prix watch-alongs, qualifying reactions, and live fan polls.',
+              },
+              {
+                badge: 'SPONSORSHIPS',
+                title: 'Brand & Creator Collabs',
+                desc: 'Promote motorsport merch, gaming gear, or F1 campaigns with custom pit-wall spotlights.',
+              },
+              {
+                badge: 'WEB EXPERIENCES',
+                title: 'Interactive F1 Builds',
+                desc: 'Custom telemetry dashboards, mini-games, and playful race-day web activations.',
+              },
+            ].map((offer) => (
+              <div
+                key={offer.title}
+                className="rounded-xl border border-pink-400/25 bg-[#151830]/90 p-4"
+              >
+                <span className="rounded-full bg-[#FF3E9D]/20 px-2.5 py-0.5 font-mono text-[10px] font-bold text-pink-300">
+                  {offer.badge}
+                </span>
+                <h4 className="mt-2 font-display text-lg font-bold uppercase text-white">
+                  {offer.title}
+                </h4>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-300">{offer.desc}</p>
+              </div>
+            ))}
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
